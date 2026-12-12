@@ -1,7 +1,7 @@
 /**
- * physY — Production Account, Auth Modal, Rich Bookmarks Workspace,
+ * Rabbit Hole — Email Bookmarks, Saved Workspace,
  * Community Institution Submission, and Keyboard Shortcuts UI.
- * Pure neutral grey palette + rgb(160, 70, 70) editorial link accents (zero blue, zero yellow, zero all-caps).
+ * Pure neutral grey palette + rgb(160, 70, 70) editorial link accents.
  */
 
 import { STAGE_META, STAGE_PORTALS } from "./config.js";
@@ -10,8 +10,7 @@ import {
   getShanghaiRecord, getHubGrasSubjectsSorted, getHubCollaborations
 } from "./shanghai_engine.js";
 import {
-  getAuthSnapshot, getUserInitials, registerAccount, loginAccount,
-  signInWithGoogle, requestPasswordReset, logoutAccount, changeAccountPassword,
+  getAuthSnapshot, getUserInitials, continueWithEmail, logoutAccount,
   updateAccountProfile, toggleBookmark, updateBookmarkMeta, addBookmarkFolder,
   exportAccountPackage, deleteAccountPermanently
 } from "./auth_service.js";
@@ -34,19 +33,6 @@ function downloadBlob(content, filename, mime) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
-function scorePassword(pw) {
-  if (!pw) return { score: 0, label: "" };
-  let s = 0;
-  if (pw.length >= 8) s++;
-  if (pw.length >= 12) s++;
-  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
-  if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) s++;
-  if (s <= 1) return { score: 1, label: "Weak — use 8+ characters with numbers or symbols" };
-  if (s === 2) return { score: 2, label: "Fair — add length or mixed case" };
-  if (s === 3) return { score: 3, label: "Good password" };
-  return { score: 4, label: "Strong password" };
-}
-
 export function refreshAccountHeader() {
   const snap = getAuthSnapshot();
   const avatar = document.getElementById("account-avatar");
@@ -62,7 +48,7 @@ export function refreshAccountHeader() {
     }
     guestIcon?.classList.add("hidden");
     if (label) {
-      const first = (snap.user.displayName || snap.user.email || "Account").split(" ")[0];
+      const first = (snap.user.displayName || snap.user.email || "Bookmarks").split(" ")[0];
       label.textContent = first.length > 14 ? first.slice(0, 14) + "…" : first;
     }
     if (badge) {
@@ -89,7 +75,7 @@ export function closeAuthModal() {
   document.getElementById("auth-modal-backdrop")?.classList.add("hidden");
 }
 
-export function openAuthModal(initialTab = "signin", { onSuccess, showToast } = {}) {
+export function openAuthModal(_initialTab = "email", { onSuccess, showToast } = {}) {
   const backdrop = document.getElementById("auth-modal-backdrop");
   const body = document.getElementById("auth-modal-body");
   const heading = document.getElementById("auth-modal-heading");
@@ -97,231 +83,59 @@ export function openAuthModal(initialTab = "signin", { onSuccess, showToast } = 
   if (!backdrop || !body) return;
 
   backdrop.classList.remove("hidden");
-  let tab = initialTab;
 
-  const render = () => {
-    const snap = getAuthSnapshot();
-    const guestCount = !snap.isAuthenticated ? snap.bookmarks.length : 0;
+  const snap = getAuthSnapshot();
+  const guestCount = !snap.isAuthenticated ? snap.bookmarks.length : 0;
 
-    if (heading) {
-      heading.textContent = tab === "signup"
-        ? "Create your account"
-        : tab === "reset"
-          ? "Reset your password"
-          : "Sign in";
-    }
-    if (sub) {
-      sub.textContent = tab === "signup"
-        ? "Save bookmarks, study notes, and custom folders across sessions."
-        : tab === "reset"
-          ? "Enter your account email for password recovery instructions."
-          : "Access your saved science & STEM hubs, timelines, and space missions.";
-    }
+  if (heading) heading.textContent = "Save bookmarks with email";
+  if (sub) sub.textContent = "Enter your email to organize saved hubs, folders, and notes.";
 
-    const tabsHtml = `
-      <div class="grid grid-cols-3 gap-1 p-1 rounded-full bg-white/[0.05] border border-white/10">
-        <button type="button" data-auth-tab="signin" class="rounded-full py-2 text-[13.5px] whitespace-nowrap transition ${tab === "signin" ? "glass-btn-active" : "text-neutral-300 hover:text-white"}">Sign in</button>
-        <button type="button" data-auth-tab="signup" class="rounded-full py-2 text-[13.5px] whitespace-nowrap transition ${tab === "signup" ? "glass-btn-active" : "text-neutral-300 hover:text-white"}">Sign up</button>
-        <button type="button" data-auth-tab="reset" class="rounded-full py-2 text-[13.5px] whitespace-nowrap transition ${tab === "reset" ? "glass-btn-active" : "text-neutral-300 hover:text-white"}">Reset</button>
+  const guestNotice = guestCount > 0
+    ? `<div class="rounded-2xl bg-white/[0.04] border border-white/10 px-4 py-3 text-[14px] text-neutral-300">Your <strong class="text-white">${guestCount} saved bookmark${guestCount === 1 ? "" : "s"}</strong> will be linked to your email automatically.</div>`
+    : "";
+
+  body.innerHTML = `
+    ${guestNotice}
+    <form id="auth-email-form" class="space-y-4">
+      <div class="space-y-1.5">
+        <label for="auth-email" class="block text-[14px] text-neutral-300">Email address</label>
+        <input id="auth-email" type="email" required autocomplete="email" placeholder="you@domain.com" class="glass-input" />
       </div>
-    `;
+      <div id="auth-msg" class="hidden rounded-xl px-4 py-2.5 text-[14px]"></div>
+      <button type="submit" id="auth-submit-btn" class="glass-btn-active w-full rounded-full py-3 text-[14px] font-medium cursor-pointer">Continue with email</button>
+    </form>
+    <div class="text-[13px] text-neutral-500 text-center pt-1">
+      No password required · stored locally in your browser · export JSON or CSV anytime
+    </div>
+  `;
 
-    const guestNotice = guestCount > 0 && tab === "signup"
-      ? `<div class="rounded-2xl bg-white/[0.04] border border-white/10 px-4 py-3 text-[14px] text-neutral-300">Your <strong class="text-white">${guestCount} saved guest bookmark${guestCount === 1 ? "" : "s"}</strong> will transfer automatically into your new account.</div>`
-      : "";
+  const emailInput = body.querySelector("#auth-email");
+  setTimeout(() => emailInput?.focus(), 40);
 
-    let formHtml = "";
-    if (tab === "signin") {
-      formHtml = `
-        <form id="auth-signin-form" class="space-y-4">
-          <div class="space-y-1.5">
-            <label for="auth-email" class="block text-[14px] text-neutral-300">Email address</label>
-            <input id="auth-email" type="email" required autocomplete="email" placeholder="you@university.edu" class="glass-input" />
-          </div>
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label for="auth-password" class="block text-[14px] text-neutral-300">Password</label>
-              <button type="button" data-auth-tab="reset" class="text-[14px] accent-link cursor-pointer bg-transparent border-0 p-0">Forgot password?</button>
-            </div>
-            <div class="relative">
-              <input id="auth-password" type="password" required autocomplete="current-password" placeholder="Enter your password" class="glass-input pr-16" />
-              <button type="button" id="btn-toggle-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-[14px] text-neutral-400 hover:text-white cursor-pointer bg-transparent border-0">Show</button>
-            </div>
-          </div>
-          <div id="auth-msg" class="hidden rounded-xl px-4 py-2.5 text-[14px]"></div>
-          <button type="submit" id="auth-submit-btn" class="glass-btn-active w-full rounded-full py-3 text-[14px] font-medium cursor-pointer">Sign in</button>
-        </form>
-      `;
-    } else if (tab === "signup") {
-      formHtml = `
-        <form id="auth-signup-form" class="space-y-4">
-          <div class="space-y-1.5">
-            <label for="auth-name" class="block text-[14px] text-neutral-300">Full name or handle</label>
-            <input id="auth-name" type="text" required minlength="2" maxlength="80" autocomplete="name" placeholder="Ada Lovelace" class="glass-input" />
-          </div>
-          <div class="space-y-1.5">
-            <label for="auth-email" class="block text-[14px] text-neutral-300">Email address</label>
-            <input id="auth-email" type="email" required autocomplete="email" placeholder="you@university.edu" class="glass-input" />
-          </div>
-          <div class="space-y-1.5">
-            <label for="auth-password" class="block text-[14px] text-neutral-300">Password (8+ characters)</label>
-            <div class="relative">
-              <input id="auth-password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Create a strong password" class="glass-input pr-16" />
-              <button type="button" id="btn-toggle-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-[14px] text-neutral-400 hover:text-white cursor-pointer bg-transparent border-0">Show</button>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5 pt-1" id="pw-strength-bars">
-              <div class="strength-seg"></div>
-              <div class="strength-seg"></div>
-              <div class="strength-seg"></div>
-              <div class="strength-seg"></div>
-            </div>
-            <div id="pw-strength-label" class="text-[14px] text-neutral-400"></div>
-          </div>
-          <label class="flex items-start gap-3 text-[14px] text-neutral-300 cursor-pointer leading-snug">
-            <input id="auth-consent" type="checkbox" required class="mt-1 accent-neutral-200" />
-            <span>I agree to the <a href="./terms.html" target="_blank" class="accent-link">Terms of Service</a> and <a href="./privacy.html" target="_blank" class="accent-link">Privacy Policy</a> (GDPR Art. 17 &amp; 20 data rights included).</span>
-          </label>
-          <div id="auth-msg" class="hidden rounded-xl px-4 py-2.5 text-[14px]"></div>
-          <button type="submit" id="auth-submit-btn" class="glass-btn-active w-full rounded-full py-3 text-[14px] font-medium cursor-pointer">Create account</button>
-        </form>
-      `;
-    } else {
-      formHtml = `
-        <form id="auth-reset-form" class="space-y-4">
-          <div class="space-y-1.5">
-            <label for="auth-reset-email" class="block text-[14px] text-neutral-300">Account email</label>
-            <input id="auth-reset-email" type="email" required autocomplete="email" placeholder="you@university.edu" class="glass-input" />
-          </div>
-          <div id="auth-msg" class="hidden rounded-xl px-4 py-2.5 text-[14px]"></div>
-          <button type="submit" id="auth-submit-btn" class="glass-btn-active w-full rounded-full py-3 text-[14px] font-medium cursor-pointer">Send recovery instructions</button>
-        </form>
-      `;
-    }
-
-    const googleRow = tab !== "reset" ? `
-      <div class="space-y-3 pt-1">
-        <div class="flex items-center gap-3 text-[14px] text-neutral-500">
-          <div class="h-px bg-white/10 flex-1"></div>
-          <span>or</span>
-          <div class="h-px bg-white/10 flex-1"></div>
-        </div>
-        <button type="button" id="btn-google-signin" class="glass-btn w-full rounded-full py-2.5 text-[14px] flex items-center justify-center gap-2.5">
-          <span>Continue with Google</span>
-          
-        </button>
-      </div>
-    ` : "";
-
-    const backendLabel = snap.backend === "firebase"
-      ? "Secured with Firebase Auth & Cloud Firestore"
-      : snap.backend === "server"
-        ? "Secured with scrypt password hashing & signed sessions"
-        : "Secured with browser WebCrypto PBKDF2 local vault";
-
-    body.innerHTML = `
-      ${tabsHtml}
-      ${guestNotice}
-      ${formHtml}
-      ${googleRow}
-      <div class="text-[14px] text-neutral-500 text-center pt-1">${backendLabel}</div>
-    `;
-
-    body.querySelectorAll("[data-auth-tab]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        tab = btn.dataset.authTab;
-        render();
-      });
-    });
-
-    const showMsg = (text, isError = true) => {
-      const box = body.querySelector("#auth-msg");
-      if (!box) return;
-      box.textContent = text;
-      box.classList.remove("hidden");
-      box.className = isError
-        ? "rounded-xl px-4 py-2.5 text-[14px] bg-[rgba(160,70,70,0.18)] border border-[rgba(160,70,70,0.45)] text-[#f0c4c4]"
-        : "rounded-xl px-4 py-2.5 text-[14px] bg-white/[0.08] border border-white/20 text-neutral-100";
-    };
-
-    const togglePwBtn = body.querySelector("#btn-toggle-pw");
-    const pwInput = body.querySelector("#auth-password");
-    togglePwBtn?.addEventListener("click", () => {
-      if (!pwInput) return;
-      const isHidden = pwInput.type === "password";
-      pwInput.type = isHidden ? "text" : "password";
-      togglePwBtn.textContent = isHidden ? "Hide" : "Show";
-    });
-
-    if (tab === "signup" && pwInput) {
-      pwInput.addEventListener("input", () => {
-        const res = scorePassword(pwInput.value);
-        const segs = body.querySelectorAll("#pw-strength-bars .strength-seg");
-        segs.forEach((seg, idx) => {
-          seg.className = "strength-seg";
-          if (idx < res.score) {
-            seg.classList.add(res.score <= 1 ? "strength-weak" : res.score <= 2 ? "strength-mid" : "strength-strong");
-          }
-        });
-        const lbl = body.querySelector("#pw-strength-label");
-        if (lbl) lbl.textContent = res.label;
-      });
-    }
-
-    body.querySelector("#btn-google-signin")?.addEventListener("click", async () => {
-      const res = await signInWithGoogle();
-      if (!res.ok) return showMsg(res.error, true);
-      closeAuthModal();
-      refreshAccountHeader();
-      showToast?.(`Signed in as ${res.user?.displayName || "Explorer"}`);
-      onSuccess?.(res.user);
-    });
-
-    body.querySelector("#auth-signin-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = body.querySelector("#auth-submit-btn");
-      if (btn) { btn.disabled = true; btn.textContent = "Signing in…"; }
-      const res = await loginAccount({
-        email: body.querySelector("#auth-email")?.value,
-        password: body.querySelector("#auth-password")?.value
-      });
-      if (!res.ok) {
-        if (btn) { btn.disabled = false; btn.textContent = "Sign in"; }
-        return showMsg(res.error, true);
-      }
-      closeAuthModal();
-      refreshAccountHeader();
-      showToast?.(`Welcome back, ${res.user?.displayName || "Explorer"}`);
-      onSuccess?.(res.user);
-    });
-
-    body.querySelector("#auth-signup-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = body.querySelector("#auth-submit-btn");
-      if (btn) { btn.disabled = true; btn.textContent = "Creating account…"; }
-      const res = await registerAccount({
-        displayName: body.querySelector("#auth-name")?.value,
-        email: body.querySelector("#auth-email")?.value,
-        password: body.querySelector("#auth-password")?.value
-      });
-      if (!res.ok) {
-        if (btn) { btn.disabled = false; btn.textContent = "Create account"; }
-        return showMsg(res.error, true);
-      }
-      closeAuthModal();
-      refreshAccountHeader();
-      showToast?.(`Account created — welcome, ${res.user?.displayName}`);
-      onSuccess?.(res.user);
-    });
-
-    body.querySelector("#auth-reset-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const res = await requestPasswordReset(body.querySelector("#auth-reset-email")?.value);
-      if (!res.ok) return showMsg(res.error, true);
-      showMsg(res.message, false);
-    });
+  const showMsg = (text, isError = true) => {
+    const box = body.querySelector("#auth-msg");
+    if (!box) return;
+    box.textContent = text;
+    box.classList.remove("hidden");
+    box.className = isError
+      ? "rounded-xl px-4 py-2.5 text-[14px] bg-[rgba(160,70,70,0.18)] border border-[rgba(160,70,70,0.45)] text-[#f0c4c4]"
+      : "rounded-xl px-4 py-2.5 text-[14px] bg-white/[0.08] border border-white/20 text-neutral-100";
   };
 
-  render();
+  body.querySelector("#auth-email-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = body.querySelector("#auth-submit-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+    const res = await continueWithEmail(emailInput?.value);
+    if (!res.ok) {
+      if (btn) { btn.disabled = false; btn.textContent = "Continue with email"; }
+      return showMsg(res.error, true);
+    }
+    closeAuthModal();
+    refreshAccountHeader();
+    showToast?.(res.isNew ? `Bookmarks linked to ${res.user?.email}` : `Loaded bookmarks for ${res.user?.email}`);
+    onSuccess?.(res.user);
+  });
 }
 
 // =========================================================================
@@ -408,12 +222,11 @@ export function renderAccountWorkspaceModal(bodyEl, {
       const authBanner = !snap.isAuthenticated ? `
         <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="space-y-0.5">
-            <div class="text-[15px] font-medium text-white">Save bookmarks permanently</div>
-            <div class="text-[14px] text-neutral-400">Create a free account to keep your bookmarks, folders, and notes across sessions.</div>
+            <div class="text-[15px] font-medium text-white">Save bookmarks with email</div>
+            <div class="text-[14px] text-neutral-400">Link your email to organize bookmarks, folders, and notes.</div>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="ws-btn-signin" class="glass-btn rounded-full px-4 py-2 text-[14px]">Sign in</button>
-            <button type="button" id="ws-btn-signup" class="glass-btn-active rounded-full px-4 py-2 text-[14px]">Create account</button>
+            <button type="button" id="ws-btn-signin" class="glass-btn-active rounded-full px-4 py-2 text-[14px]">Continue with email</button>
           </div>
         </div>
       ` : "";
@@ -650,11 +463,10 @@ export function renderAccountWorkspaceModal(bodyEl, {
       if (!snap.isAuthenticated) {
         panelHtml = `
           <div class="pt-6 text-center space-y-4">
-            <div class="text-[17px] font-semibold text-white">Sign in to manage your profile</div>
-            <p class="text-[14px] text-neutral-400 max-w-sm mx-auto">Set your display name and research interest to personalize your saved collections.</p>
+            <div class="text-[17px] font-semibold text-white">Enter your email for bookmarks</div>
+            <p class="text-[14px] text-neutral-400 max-w-sm mx-auto">Link an email to personalize your display name, notes, and bookmark collections.</p>
             <div class="flex items-center justify-center gap-3">
-              <button type="button" id="ws-btn-signin" class="glass-btn rounded-full px-5 py-2.5 text-[14px]">Sign in</button>
-              <button type="button" id="ws-btn-signup" class="glass-btn-active rounded-full px-5 py-2.5 text-[14px]">Create account</button>
+              <button type="button" id="ws-btn-signin" class="glass-btn-active rounded-full px-5 py-2.5 text-[14px]">Continue with email</button>
             </div>
           </div>
         `;
@@ -682,7 +494,7 @@ export function renderAccountWorkspaceModal(bodyEl, {
               <textarea id="prof-bio" rows="2" maxlength="320" placeholder="Optional note about your studies or research goals" class="glass-input">${esc(u.bio || "")}</textarea>
             </div>
             <div class="flex items-center justify-between pt-2">
-              <span class="text-[14px] text-neutral-400">Sync: ${snap.backend === "firebase" ? "Cloud Sync" : snap.backend === "server" ? "Server Sync" : "Local Vault"}</span>
+              <span class="text-[14px] text-neutral-400">Saved locally · Email bookmarks</span>
               <button type="submit" class="glass-btn-active rounded-full px-5 py-2 text-[14px]">Save profile</button>
             </div>
           </form>
@@ -691,16 +503,6 @@ export function renderAccountWorkspaceModal(bodyEl, {
     } else if (activeTab === "security") {
       panelHtml = `
         <div class="space-y-5 pt-4">
-          ${snap.isAuthenticated ? `
-            <form id="ws-pw-form" class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3">
-              <div class="text-[15px] font-semibold text-white">Change password</div>
-              <input id="sec-cur-pw" type="password" required placeholder="Current password" class="glass-input" />
-              <input id="sec-new-pw" type="password" required minlength="8" placeholder="New password (8+ characters)" class="glass-input" />
-              <div id="sec-pw-msg" class="hidden text-[14px]"></div>
-              <button type="submit" class="glass-btn rounded-full px-4 py-2 text-[14px]">Update password</button>
-            </form>
-          ` : ""}
-
           <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3">
             <div class="text-[15px] font-semibold text-white">Atlas Tools &amp; Open Data</div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -713,7 +515,7 @@ export function renderAccountWorkspaceModal(bodyEl, {
           <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3">
             <div class="text-[15px] font-semibold text-white">Privacy &amp; Data Rights (GDPR)</div>
             <p class="text-[14px] text-neutral-400 leading-relaxed">
-              Zero ad trackers and zero GPS location tracking. Export your JSON archive anytime (Article 20) or permanently erase your account and saved bookmarks (Article 17).
+              Zero ad trackers, zero third-party sign-in, and zero GPS location tracking. Export your bookmarks archive anytime (Article 20) or permanently erase your saved data (Article 17).
             </p>
             <div class="flex flex-wrap items-center gap-3 pt-1">
               <button type="button" id="sec-export-btn" class="glass-btn rounded-full px-4 py-2 text-[14px]">Export My Data (Art. 20)</button>
@@ -725,7 +527,7 @@ export function renderAccountWorkspaceModal(bodyEl, {
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             ${snap.isAuthenticated ? `<button type="button" id="sec-signout-btn" class="glass-btn rounded-full px-5 py-2 text-[14px]">Sign out</button>` : `<div></div>`}
-            <button type="button" id="sec-delete-btn" class="accent-chip rounded-full px-4 py-2 text-[14px]">${snap.isAuthenticated ? "Delete account &amp; data (Art. 17)" : "Erase local data (Art. 17)"}</button>
+            <button type="button" id="sec-delete-btn" class="accent-chip rounded-full px-4 py-2 text-[14px]">${snap.isAuthenticated ? "Delete bookmarks &amp; data (Art. 17)" : "Erase local data (Art. 17)"}</button>
           </div>
         </div>
       `;
@@ -741,9 +543,8 @@ export function renderAccountWorkspaceModal(bodyEl, {
       });
     });
 
-    // Wire sign-in/up & offline triggers
-    bodyEl.querySelector("#ws-btn-signin")?.addEventListener("click", () => onOpenAuth?.("signin"));
-    bodyEl.querySelector("#ws-btn-signup")?.addEventListener("click", () => onOpenAuth?.("signup"));
+    // Wire email bookmarks & offline triggers
+    bodyEl.querySelector("#ws-btn-signin")?.addEventListener("click", () => onOpenAuth?.("email"));
     bodyEl.querySelector("#ws-btn-offline")?.addEventListener("click", () => onOpenOffline?.());
 
     // Wire tools triggers inside Privacy & Tools tab
@@ -787,8 +588,8 @@ export function renderAccountWorkspaceModal(bodyEl, {
         ])
       ];
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-      downloadBlob(csv, "physics-bookmarks.csv", "text/csv;charset=utf-8");
-      showToast?.("Exported physics-bookmarks.csv");
+      downloadBlob(csv, "rabbit-hole-bookmarks.csv", "text/csv;charset=utf-8");
+      showToast?.("Exported rabbit-hole-bookmarks.csv");
     });
 
     bodyEl.querySelectorAll("[data-bm-remove]").forEach(btn => {
@@ -913,26 +714,11 @@ export function renderAccountWorkspaceModal(bodyEl, {
       showToast?.("Profile updated");
     });
 
-    // Wire security actions
-    bodyEl.querySelector("#ws-pw-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msg = bodyEl.querySelector("#sec-pw-msg");
-      const res = await changeAccountPassword(
-        bodyEl.querySelector("#sec-cur-pw")?.value,
-        bodyEl.querySelector("#sec-new-pw")?.value
-      );
-      if (msg) {
-        msg.classList.remove("hidden");
-        msg.textContent = res.ok ? "Password updated successfully." : (res.error || "Failed to update password.");
-        msg.className = res.ok ? "text-[14px] text-neutral-200" : "text-[14px] accent-text";
-      }
-      if (res.ok) e.target.reset();
-    });
-
+    // Wire data & account actions
     bodyEl.querySelector("#sec-export-btn")?.addEventListener("click", async () => {
       const pkg = await exportAccountPackage();
-      downloadBlob(JSON.stringify(pkg, null, 2), "account-gdpr-export.json", "application/json");
-      showToast?.("Downloaded GDPR data export (.json)");
+      downloadBlob(JSON.stringify(pkg, null, 2), "rabbit-hole-bookmarks.json", "application/json");
+      showToast?.("Downloaded bookmarks export (.json)");
     });
 
     bodyEl.querySelector("#sec-signout-btn")?.addEventListener("click", async () => {
