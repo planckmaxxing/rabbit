@@ -4,15 +4,15 @@
   "schemaVersion": "2.0.0",
   "jsonSchemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "schemaRef": "physalts_schema.json",
-  "generatedAt": "2026-12-13T16:57:10.647Z",
-  "merkleRootSha256": "fc4ef75fff0f8dfcfb0b34e7d4b46bd0d13a8eea9eab3765df1f5982044857be",
+  "generatedAt": "2026-12-20T08:57:25.455Z",
+  "merkleRootSha256": "73989371073d553f7b62aceae4b3a3e0e379571b6f5438f05a84eb2fb3fbd1f5",
   "summary": {
     "totalSourceFiles": 12,
-    "totalSourceBytes": 7284579,
-    "totalUnifiedRecords": 7363,
-    "totalDistinctCountries": 172,
+    "totalSourceBytes": 7286925,
+    "totalUnifiedRecords": 7365,
+    "totalDistinctCountries": 173,
     "byRecordType": {
-      "Hub": 7210,
+      "Hub": 7212,
       "TimelineEvent": 65,
       "SpaceMission": 36,
       "DomainCatalog": 52
@@ -39,7 +39,7 @@
       "license": "Public Agency Directories + CC0 (Wikidata) + CC-BY-SA Reference Links",
       "schemaVersion": "2.0.0",
       "datasetVersion": null,
-      "modifiedAt": "2026-12-13T16:56:15.724Z"
+      "modifiedAt": "2026-12-20T08:56:37.128Z"
     },
     {
       "file": "collaborations.json",
@@ -55,7 +55,7 @@
       "license": "Curated Nominative Fair Use",
       "schemaVersion": "2.0.0",
       "datasetVersion": "1.0",
-      "modifiedAt": "2026-12-13T16:56:15.725Z"
+      "modifiedAt": "2026-12-20T08:56:37.128Z"
     },
     {
       "file": "curated_flagships.json",
@@ -74,7 +74,7 @@
       "license": "Curated Nominative Fair Use + CC-BY-SA Reference Metadata",
       "schemaVersion": "2.0.0",
       "datasetVersion": "2.0",
-      "modifiedAt": "2026-12-13T16:56:15.725Z"
+      "modifiedAt": "2026-12-20T08:56:37.128Z"
     },
     {
       "file": "domains_catalog.json",
@@ -93,7 +93,7 @@
       "license": "Curated Taxonomy + CC0/CC-BY-SA References",
       "schemaVersion": "2.0.0",
       "datasetVersion": "2.0",
-      "modifiedAt": "2026-12-13T16:56:15.725Z"
+      "modifiedAt": "2026-12-20T08:56:37.129Z"
     },
     {
       "file": "history_timeline.json",
@@ -111,7 +111,7 @@
       "license": "Curated Factual Chronology + CC-BY-SA Reference Links",
       "schemaVersion": "2.0.0",
       "datasetVersion": "2.0",
-      "modifiedAt": "2026-12-13T16:56:15.725Z"
+      "modifiedAt": "2026-12-20T08:56:37.129Z"
     },
     {
       "file": "nirf_india.json",
@@ -129,16 +129,16 @@
       "license": "Public Government Ranking Data (MoE India) + CC0 (ROR v2, Wikidata)",
       "schemaVersion": "2.0.0",
       "datasetVersion": null,
-      "modifiedAt": "2026-12-13T16:56:15.727Z"
+      "modifiedAt": "2026-12-20T08:56:37.131Z"
     },
     {
       "file": "physics_hubs.json",
-      "sha256": "d7ba374e788b64e4033f2ce0b49396589b401e22df7cfab72e30cb25e1358dee",
-      "byteSize": 3238066,
+      "sha256": "ebd78ceb5c87d1eb7a47a2cbadde4872212c22b01a90c63e4adf9dedd8d5dff6",
+      "byteSize": 3240412,
       "recordType": "Hub",
       "tier": "global_index",
-      "recordCount": 5242,
-      "distinctCountries": 158,
+      "recordCount": 5244,
+      "distinctCountries": 159,
       "upstreamSources": [
         "OpenAlex Institutions API (Field 31)",
         "ROR v2 Organizations API"
@@ -146,7 +146,7 @@
       "license": "CC0 (OpenAlex, ROR v2)",
       "schemaVersion": "2.0.0",
       "datasetVersion": null,
-      "modifiedAt": "2026-12-13T16:57:10.401Z"
+      "modifiedAt": "2026-12-20T08:57:25.177Z"
     },
     {
       "file": "private_startups.json",
@@ -165,7 +165,7 @@
       "license": "Curated Nominative Fair Use",
       "schemaVersion": "2.0.0",
       "datasetVersion": "2.0",
-      "modifiedAt": "2026-12-13T16:56:15.788Z"
+      "modifiedAt": "2026-12-20T08:56:37.208Z"
     },
     {
       "file": "shanghai_2026.json",
@@ -181,7 +181,7 @@
       "license": "Curated Nominative Fair Use",
       "schemaVersion": "2.0.0",
       "datasetVersion": null,
-      "modifiedAt": "2026-12-13T16:56:15.794Z"
+      "modifiedAt": "2026-12-20T08:56:37.216Z"
     },
     {
       "file": "shanghai_extra_hubs.json",
@@ -197,7 +197,7 @@
       "license": "Curated Nominative Fair Use",
       "schemaVersion": "2.0.0",
       "datasetVersion": null,
-      "modifiedAt": "2026-12-13T16:56:15.796Z"
+      "modifiedAt": "2026-12-20T08:56:37.217Z"
     },
     {
       "file": "space_frontier.json",
@@ -218,7 +218,7 @@
       "license": "Public Domain Agency Facts + CC-BY-SA Reference Links",
       "schemaVersion": "2.0.0",
       "datasetVersion": "2.0",
-      "modifiedAt": "2026-12-13T16:56:15.796Z"
+      "modifiedAt": "2026-12-20T08:56:37.217Z"
     },
     {
       "file": "verification_report.json",
@@ -234,7 +234,7 @@
       "license": "CC0 (Generated Audit Telemetry)",
       "schemaVersion": "2.0.0",
       "datasetVersion": null,
-      "modifiedAt": "2026-12-13T16:56:15.798Z"
+      "modifiedAt": "2026-12-20T08:56:37.221Z"
     }
   ],
   "generatedArtifacts": {
@@ -245,9 +245,9 @@
     },
     "unifiedNdjson": {
       "file": "physalts_unified.ndjson",
-      "sha256": "8b12ff5ddd3eb2e6e058be0c095d24dcd0823b52a138ca02ef9005bf142cade2",
-      "byteSize": 6361444,
-      "rowCount": 7363
+      "sha256": "0bdd83e7c48a081b42a4a9d17f204ecf822f9dff35285f8507a3e5dfc522a66a",
+      "byteSize": 6364200,
+      "rowCount": 7365
     }
   }
 }
